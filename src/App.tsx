@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAccount } from 'wagmi'
 import { isAddress } from 'viem'
 import { ShieldAlert } from 'lucide-react'
+import { toast } from 'sonner'
 import { Header } from '@/components/Header'
 import { ConnectScreen } from '@/components/ConnectScreen'
 import { BalanceCard } from '@/components/BalanceCard'
@@ -10,15 +11,19 @@ import { ActivityList } from '@/components/ActivityList'
 import { SendView } from '@/components/SendView'
 import { ReceiveView } from '@/components/ReceiveView'
 import { AssistantEntry, AssistantView } from '@/components/AssistantView'
+import { RecurringEntry, RecurringView } from '@/components/RecurringView'
 import { PageTitle, Notice } from '@/components/ui'
 import { useArcNetwork } from '@/hooks/useArcNetwork'
+import { useSchedules } from '@/hooks/useSchedules'
+import type { Schedule } from '@/lib/schedules'
 
-type View = 'dashboard' | 'send' | 'receive' | 'activity' | 'assistant'
+type View = 'dashboard' | 'send' | 'receive' | 'activity' | 'assistant' | 'recurring'
 
 interface Prefill {
   to?: string
   amount?: string
-  source: 'link' | 'assistant'
+  source: 'link' | 'assistant' | 'schedule'
+  scheduleId?: string
 }
 
 /** Reads a payment request link (`?to=0x…&amount=10`) once, on first load. */
@@ -39,6 +44,18 @@ export default function App() {
   const { isWrongNetwork, switchToArc, isSwitching, switchError } = useArcNetwork()
   const [request, setRequest] = useState<Prefill | undefined>(readPaymentRequest)
   const [receiveAmount, setReceiveAmount] = useState<string>()
+  const schedules = useSchedules()
+  const notified = useRef(new Set<string>())
+
+  // Remind (once per due date) while the app is open. Nothing is ever sent automatically.
+  useEffect(() => {
+    for (const schedule of schedules.due) {
+      const key = `${schedule.id}:${schedule.nextDue}`
+      if (notified.current.has(key)) continue
+      notified.current.add(key)
+      toast.info(`Recurring payment due: ${schedule.amount} USDC`, { description: schedule.label ?? 'Open Recurring payments to review and confirm it.', duration: 8000 })
+    }
+  }, [schedules.due])
   const [view, setView] = useState<View>(() => (readPaymentRequest() ? 'send' : 'dashboard'))
 
   const go = useCallback((next: View) => {
@@ -57,11 +74,26 @@ export default function App() {
     window.scrollTo({ top: 0 })
   }
 
+  const openSchedulePayment = (schedule: Schedule) => {
+    setRequest({ to: schedule.to, amount: schedule.amount, source: 'schedule', scheduleId: schedule.id })
+    setView('send')
+    window.scrollTo({ top: 0 })
+  }
+
   const openReceive = (amount?: string) => {
     setReceiveAmount(amount)
     setView('receive')
     window.scrollTo({ top: 0 })
   }
+
+  const scheduleId = request?.scheduleId
+  const markPaid = schedules.markPaid
+  const handleConfirmed = useCallback(
+    (payment: { hash: string; to: `0x${string}`; amount: string }) => {
+      if (scheduleId) markPaid(scheduleId, payment)
+    },
+    [scheduleId, markPaid],
+  )
 
   const connected = isConnected && address
 
@@ -97,14 +129,16 @@ export default function App() {
               <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
                 <div className="space-y-5">
                   <BalanceCard onSend={() => go('send')} onReceive={() => go('receive')} />
+                  <RecurringEntry store={schedules} onOpen={() => go('recurring')} />
                   <AssistantEntry onOpen={() => go('assistant')} />
                   <NetworkStatus />
                 </div>
                 <ActivityList address={address} limit={5} onViewAll={() => go('activity')} />
               </div>
             )}
-            {view === 'send' && <SendView key={`${request?.to ?? 'manual'}:${request?.amount ?? ''}`} initialTo={request?.to} initialAmount={request?.amount} source={request?.source} onBack={() => go('dashboard')} />}
+            {view === 'send' && <SendView key={`${request?.to ?? 'manual'}:${request?.amount ?? ''}`} initialTo={request?.to} initialAmount={request?.amount} source={request?.source} onConfirmed={handleConfirmed} onBack={() => go('dashboard')} />}
             {view === 'receive' && <ReceiveView key={receiveAmount ?? 'none'} initialAmount={receiveAmount} onBack={() => go('dashboard')} />}
+            {view === 'recurring' && <RecurringView store={schedules} onPay={openSchedulePayment} onBack={() => go('dashboard')} />}
             {view === 'assistant' && (
               <AssistantView onBack={() => go('dashboard')} onSend={openSend} onRequest={openReceive} onActivity={() => go('activity')} />
             )}

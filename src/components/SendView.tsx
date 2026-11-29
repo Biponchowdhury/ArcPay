@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAccount, useWaitForTransactionReceipt, useWriteContract } from 'wagmi'
 import { useQueryClient } from '@tanstack/react-query'
 import { erc20Abi, isAddress, isAddressEqual, zeroAddress } from 'viem'
@@ -19,11 +19,13 @@ export function SendView({
   initialTo,
   initialAmount,
   source = 'link',
+  onConfirmed,
   onBack,
 }: {
   initialTo?: string
   initialAmount?: string
-  source?: 'link' | 'assistant'
+  source?: 'link' | 'assistant' | 'schedule'
+  onConfirmed?: (payment: { hash: string; to: `0x${string}`; amount: string }) => void
   onBack: () => void
 }) {
   const { address } = useAccount()
@@ -109,8 +111,18 @@ export function SendView({
     return () => clearTimeout(timer)
   }, [confirmed, refetchBalance, queryClient])
 
+  // Report a confirmed payment exactly once (used to advance recurring schedules).
+  const reported = useRef(false)
+  useEffect(() => {
+    if (confirmed && hash && recipient && parsed.value && !reported.current) {
+      reported.current = true
+      onConfirmed?.({ hash, to: recipient, amount: parsed.value.toString() })
+    }
+  }, [confirmed, hash, recipient, parsed.value, onConfirmed])
+
   const submit = () => {
     if (!ready || !recipient || amountRaw === undefined || isWrongNetwork) return
+    reported.current = false
     resetWrite()
     setStep('status')
     writeContract({
@@ -123,6 +135,7 @@ export function SendView({
   }
 
   const reset = () => {
+    reported.current = false
     resetWrite()
     setTo('')
     setAmount('')
@@ -197,7 +210,7 @@ export function SendView({
           <form onSubmit={(event) => { event.preventDefault(); if (ready) setStep('review') }} noValidate>
             {(initialTo || initialAmount) && (
               <div className="mb-4">
-                <Notice tone="info">{source === 'assistant' ? 'Prepared by the payment assistant. Check every detail before you continue.' : 'Payment request opened from a link. Check the details before you continue.'}</Notice>
+                <Notice tone="info">{source === 'assistant' ? 'Prepared by the payment assistant. Check every detail before you continue.' : source === 'schedule' ? 'Recurring payment due. Check the details, then confirm in your wallet.' : 'Payment request opened from a link. Check the details before you continue.'}</Notice>
               </div>
             )}
             <label className="label" htmlFor="recipient">Recipient address</label>
