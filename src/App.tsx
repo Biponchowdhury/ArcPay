@@ -31,6 +31,8 @@ interface Prefill {
   scheduleId?: string
   /** Merchant checkout details from an invoice link. Recipient and amount are locked. */
   checkout?: { memo?: string; biz?: string; inv?: string; exp?: number }
+  /** Smart link with a fixed amount: recipient and amount are read-only for the payer. */
+  locked?: boolean
 }
 
 /** Reads a payment request or merchant checkout link once, on first load. */
@@ -40,7 +42,14 @@ function readPaymentRequest(): (Prefill & { to: string }) | undefined {
   if (parsed.inv && parsed.amount) {
     return { to: parsed.to, amount: parsed.amount, source: 'checkout', checkout: { memo: parsed.memo, biz: parsed.biz, inv: parsed.inv, exp: parsed.exp } }
   }
-  return { to: parsed.to, amount: parsed.amount, source: 'link' }
+  const hasDetails = Boolean(parsed.memo || parsed.exp)
+  return {
+    to: parsed.to,
+    amount: parsed.amount,
+    source: 'link',
+    locked: parsed.lock,
+    checkout: hasDetails ? { memo: parsed.memo, exp: parsed.exp } : undefined,
+  }
 }
 
 function clearRequestFromUrl() {
@@ -115,7 +124,7 @@ export default function App() {
         {isReconnecting && !connected ? (
           <p className="py-24 text-center text-sm" style={{ color: 'var(--subtle)' }}>Reconnecting your wallet…</p>
         ) : !connected ? (
-          <ConnectScreen request={request?.to ? { to: request.to, amount: request.amount } : undefined} />
+          <ConnectScreen request={request?.to ? { to: request.to, amount: request.amount, memo: request.checkout?.memo } : undefined} />
         ) : (
           <>
             {isWrongNetwork && view !== 'send' && (
@@ -156,7 +165,7 @@ export default function App() {
                 <ActivityList address={address} limit={5} onViewAll={() => go('activity')} />
               </div>
             )}
-            {view === 'send' && <SendView key={`${request?.to ?? 'manual'}:${request?.amount ?? ''}`} initialTo={request?.to} initialAmount={request?.amount} source={request?.source} locked={request?.source === 'checkout'} checkout={request?.checkout} onConfirmed={handleConfirmed} onBack={() => go('dashboard')} />}
+            {view === 'send' && <SendView key={`${request?.to ?? 'manual'}:${request?.amount ?? ''}`} initialTo={request?.to} initialAmount={request?.amount} source={request?.source} locked={request?.source === 'checkout' || Boolean(request?.locked)} checkout={request?.checkout} onConfirmed={handleConfirmed} onBack={() => go('dashboard')} />}
             {view === 'receive' && <ReceiveView key={receiveAmount ?? 'none'} initialAmount={receiveAmount} onBack={() => go('dashboard')} />}
             {view === 'split' && <SplitView onBack={() => go('dashboard')} />}
             {view === 'merchant' && <MerchantView store={merchant} onBack={() => go('dashboard')} />}

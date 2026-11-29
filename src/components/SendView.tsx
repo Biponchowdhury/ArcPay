@@ -217,18 +217,19 @@ export function SendView({
           </div>
         ) : (
           <form onSubmit={(event) => { event.preventDefault(); if (ready) setStep('review') }} noValidate>
-            {locked && (
+            {(locked || checkout?.memo || checkout?.exp) && (
               <div className="inner mb-4 p-4">
-                <div className="label">{checkout?.biz ? `Pay ${checkout.biz}` : 'Merchant payment'}</div>
+                <div className="label">{checkout?.biz ? `Pay ${checkout.biz}` : checkout?.inv ? 'Merchant payment' : 'Payment request'}</div>
                 {checkout?.memo && <p className="display mt-1 text-lg font-semibold text-balance">{checkout.memo}</p>}
                 <p className="mt-1 text-xs text-pretty" style={{ color: 'var(--subtle)' }}>
                   {checkout?.inv ? `Invoice #${checkout.inv} · ` : ''}
                   {checkout?.exp ? `Expires ${new Date(checkout.exp).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })} · ` : ''}
-                  The amount includes a small reference code and cannot be changed. Check the recipient address below before you pay.
+                  {checkout?.inv ? 'The amount includes a small reference code and cannot be changed. ' : locked ? 'The requester set a fixed amount. ' : ''}
+                  Check the recipient address below before you pay.
                 </p>
               </div>
             )}
-            {!locked && (initialTo || initialAmount) && (
+            {!locked && !checkout?.memo && !checkout?.exp && (initialTo || initialAmount) && (
               <div className="mb-4">
                 <Notice tone="info">{source === 'assistant' ? 'Prepared by the payment assistant. Check every detail before you continue.' : source === 'schedule' ? 'Recurring payment due. Check the details, then confirm in your wallet.' : 'Payment request opened from a link. Check the details before you continue.'}</Notice>
               </div>

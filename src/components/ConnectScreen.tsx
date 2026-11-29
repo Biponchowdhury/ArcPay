@@ -1,7 +1,10 @@
+import { useEffect, useState } from 'react'
 import { ConnectKitButton } from 'connectkit'
 import { ArrowRight, CalendarClock, Link2, QrCode, ShieldCheck, Sparkles, Wallet } from 'lucide-react'
 import { TokenUSDC } from '@web3icons/react'
 import { shortAddress } from '@/lib/format'
+import { metaMaskDeepLink } from '@/lib/paylink'
+import { getShareBase } from '@/lib/share'
 import { Notice } from './ui'
 
 const FEATURES = [
@@ -11,7 +14,21 @@ const FEATURES = [
   { icon: CalendarClock, title: 'Recurring reminders', body: 'Schedule regular payments and confirm each one in a tap.' },
 ]
 
-export function ConnectScreen({ request }: { request?: { to: string; amount?: string } }) {
+const isMobileWithoutWallet = () =>
+  typeof window !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && !(window as { ethereum?: unknown }).ethereum
+
+export function ConnectScreen({ request }: { request?: { to: string; amount?: string; memo?: string } }) {
+  const [appLink, setAppLink] = useState<string>()
+  const needsWalletApp = Boolean(request) && isMobileWithoutWallet()
+
+  // On a phone without a wallet in the browser, offer to reopen this same payment link in MetaMask.
+  useEffect(() => {
+    if (!needsWalletApp) return
+    let live = true
+    void getShareBase().then((base) => live && setAppLink(metaMaskDeepLink(`${base}/${window.location.search}`)))
+    return () => { live = false }
+  }, [needsWalletApp])
+
   return (
     <div className="mx-auto grid w-full max-w-5xl items-center gap-10 py-6 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:py-14">
       <div>
@@ -29,8 +46,12 @@ export function ConnectScreen({ request }: { request?: { to: string; amount?: st
           <div className="mt-6 max-w-md">
             <Notice tone="info">
               Payment request for {request.amount ? `${request.amount} USDC to ` : ''}
-              <span className="mono">{shortAddress(request.to)}</span>. Connect your wallet to review and pay.
+              <span className="mono">{shortAddress(request.to)}</span>
+              {request.memo ? ` for "${request.memo}"` : ''}. Connect your wallet to review and pay.
             </Notice>
+            {appLink && (
+              <a href={appLink} className="btn btn-ghost mt-3 w-full">Open in the MetaMask app</a>
+            )}
           </div>
         )}
 

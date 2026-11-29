@@ -145,6 +145,8 @@ export interface CheckoutParams {
   memo?: string
   biz?: string
   exp?: number
+  /** Fixed amount: the payer cannot change the recipient or amount. Only honoured when an amount is set. */
+  lock?: boolean
 }
 
 /** Builds the customer checkout link. All fields are public and none is a secret. */
@@ -155,6 +157,7 @@ export function buildCheckoutLink(base: string, params: CheckoutParams): string 
   if (params.memo) query.set('memo', params.memo)
   if (params.biz) query.set('biz', params.biz)
   if (params.exp) query.set('exp', String(params.exp))
+  if (params.lock && params.amount) query.set('lock', '1')
   return `${base}/?${query.toString()}`
 }
 
@@ -173,6 +176,7 @@ export function readCheckoutParams(search: string): CheckoutParams | undefined {
     memo: cleanText(query.get('memo') ?? '', MEMO_MAX) || undefined,
     biz: cleanText(query.get('biz') ?? '', NAME_MAX) || undefined,
     exp: Number.isFinite(exp) && exp > 0 ? exp : undefined,
+    lock: query.get('lock') === '1' && Boolean(amount) ? true : undefined,
   }
 }
 
