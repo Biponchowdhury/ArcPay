@@ -53,3 +53,9 @@ bun run dev
 
 - `src/lib/split.ts` (maths, rounding leftovers go to the first or largest row so parts equal the total exactly) and `src/components/split/*`.
 - No contract: sequential ERC-20 transfers, one wallet confirmation each, not atomic. A transfer that succeeded is never resent; unconfirmed ones must be re-checked, not resent. Leaving the screen stops the run.
+
+## Swap
+
+- Circle App Kit (`kit.estimateSwap` / `kit.swap`) loaded on demand in `src/lib/swap.ts`, wallet adapter from the connected wagmi connector, keyless in the browser. Arc Testnet supports USDC, EURC and cirBTC; the UI offers USDC and EURC.
+- EURC address comes from `VITE_ARC_EURC_ADDRESS` (Arc Testnet EURC, verified onchain: symbol EURC, 6 decimals). Swap is disabled unless that check passes.
+- Swap only runs from the button click; success is shown only after the receipt confirms.
