@@ -59,3 +59,9 @@ bun run dev
 - Circle App Kit (`kit.estimateSwap` / `kit.swap`) loaded on demand in `src/lib/swap.ts`, wallet adapter from the connected wagmi connector, keyless in the browser. Arc Testnet supports USDC, EURC and cirBTC; the UI offers USDC and EURC.
 - EURC address comes from `VITE_ARC_EURC_ADDRESS` (Arc Testnet EURC, verified onchain: symbol EURC, 6 decimals). Swap is disabled unless that check passes.
 - Swap only runs from the button click; success is shown only after the receipt confirms.
+
+## Bridge
+
+- `src/lib/bridge.ts` + `src/components/bridge/BridgeView.tsx`: Circle App Kit `kit.bridge` / `kit.estimateBridge` (CCTP) with `useForwarder: true`, so no destination gas or wallet is needed. One side is always Arc Testnet; peers are testnets from `@/onchain-facts`.
+- The wagmi config stays Arc-only. The bridge reads other chains with its own viem public clients and switches the wallet itself (`switchWalletChain`) only when the user clicks Bridge. The wrong-network banner is hidden on the bridge view.
+- Success is shown only from the SDK result (`state: success`); failed bridges keep the result so `kit.retryBridge` can resume instead of starting over.

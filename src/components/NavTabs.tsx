@@ -1,6 +1,6 @@
-import { ArrowDownLeft, ArrowDownUp, ArrowUpRight, BarChart3, CalendarClock, GitFork, History, Home, Sparkles, Store, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowDownUp, ArrowUpRight, ArrowLeftRight, BarChart3, CalendarClock, GitFork, History, Home, Sparkles, Store, type LucideIcon } from 'lucide-react'
 
-export type NavView = 'dashboard' | 'activity' | 'send' | 'receive' | 'recurring' | 'assistant' | 'merchant' | 'split' | 'swap' | 'insights'
+export type NavView = 'dashboard' | 'activity' | 'send' | 'receive' | 'recurring' | 'assistant' | 'merchant' | 'split' | 'swap' | 'insights' | 'bridge'
 
 const ITEMS: { id: NavView; label: string; icon: LucideIcon; desktopOnly?: boolean }[] = [
   { id: 'dashboard', label: 'Home', icon: Home },
@@ -13,6 +13,7 @@ const ITEMS: { id: NavView; label: string; icon: LucideIcon; desktopOnly?: boole
   { id: 'merchant', label: 'Merchant', icon: Store, desktopOnly: true },
   { id: 'split', label: 'Splitter', icon: GitFork, desktopOnly: true },
   { id: 'swap', label: 'Swap', icon: ArrowDownUp, desktopOnly: true },
+  { id: 'bridge', label: 'Bridge', icon: ArrowLeftRight, desktopOnly: true },
 ]
 
 interface Props {

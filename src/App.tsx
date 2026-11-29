@@ -17,6 +17,7 @@ import { MerchantEntry, MerchantView } from '@/components/merchant/MerchantView'
 import { SplitEntry, SplitView } from '@/components/split/SplitView'
 import { SwapEntry, SwapView } from '@/components/swap/SwapView'
 import { InsightsView } from '@/components/insights/InsightsView'
+import { BridgeEntry, BridgeView } from '@/components/bridge/BridgeView'
 import { PageTitle, Notice } from '@/components/ui'
 import { useArcNetwork } from '@/hooks/useArcNetwork'
 import { useSchedules } from '@/hooks/useSchedules'
@@ -24,7 +25,7 @@ import { useMerchant } from '@/hooks/useMerchant'
 import { readCheckoutParams } from '@/lib/invoices'
 import type { Schedule } from '@/lib/schedules'
 
-type View = 'dashboard' | 'send' | 'receive' | 'activity' | 'assistant' | 'recurring' | 'merchant' | 'split' | 'swap' | 'insights'
+type View = 'dashboard' | 'send' | 'receive' | 'activity' | 'assistant' | 'recurring' | 'merchant' | 'split' | 'swap' | 'insights' | 'bridge'
 
 interface Prefill {
   to?: string
@@ -129,7 +130,7 @@ export default function App() {
           <ConnectScreen request={request?.to ? { to: request.to, amount: request.amount, memo: request.checkout?.memo } : undefined} />
         ) : (
           <>
-            {isWrongNetwork && view !== 'send' && (
+            {isWrongNetwork && view !== 'send' && view !== 'bridge' && (
               <div className="mb-4">
                 <Notice
                   tone="warning"
@@ -161,9 +162,8 @@ export default function App() {
                     <AssistantEntry onOpen={() => go('assistant')} />
                     <MerchantEntry store={merchant} now={schedules.now} onOpen={() => go('merchant')} />
                     <SplitEntry onOpen={() => go('split')} />
-                    <div className="col-span-2">
-                      <SwapEntry onOpen={() => go('swap')} />
-                    </div>
+                    <SwapEntry onOpen={() => go('swap')} />
+                    <BridgeEntry onOpen={() => go('bridge')} />
                   </div>
                   <NetworkStatus />
                 </div>
@@ -175,6 +175,7 @@ export default function App() {
             {view === 'insights' && (
               <InsightsView schedules={schedules} merchant={merchant} onBack={() => go('dashboard')} onOpenRecurring={() => go('recurring')} onOpenMerchant={() => go('merchant')} />
             )}
+            {view === 'bridge' && <BridgeView onBack={() => go('dashboard')} />}
             {view === 'swap' && <SwapView onBack={() => go('dashboard')} />}
             {view === 'split' && <SplitView onBack={() => go('dashboard')} />}
             {view === 'merchant' && <MerchantView store={merchant} onBack={() => go('dashboard')} />}
