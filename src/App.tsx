@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAccount } from 'wagmi'
-import { isAddress } from 'viem'
 import { ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { motion, useReducedMotion } from 'framer-motion'
@@ -14,27 +13,33 @@ import { SendView } from '@/components/SendView'
 import { ReceiveView } from '@/components/ReceiveView'
 import { AssistantEntry, AssistantView } from '@/components/AssistantView'
 import { RecurringEntry, RecurringView } from '@/components/RecurringView'
+import { MerchantEntry, MerchantView } from '@/components/merchant/MerchantView'
 import { PageTitle, Notice } from '@/components/ui'
 import { useArcNetwork } from '@/hooks/useArcNetwork'
 import { useSchedules } from '@/hooks/useSchedules'
+import { useMerchant } from '@/hooks/useMerchant'
+import { readCheckoutParams } from '@/lib/invoices'
 import type { Schedule } from '@/lib/schedules'
 
-type View = 'dashboard' | 'send' | 'receive' | 'activity' | 'assistant' | 'recurring'
+type View = 'dashboard' | 'send' | 'receive' | 'activity' | 'assistant' | 'recurring' | 'merchant'
 
 interface Prefill {
   to?: string
   amount?: string
-  source: 'link' | 'assistant' | 'schedule'
+  source: 'link' | 'assistant' | 'schedule' | 'checkout'
   scheduleId?: string
+  /** Merchant checkout details from an invoice link. Recipient and amount are locked. */
+  checkout?: { memo?: string; biz?: string; inv?: string; exp?: number }
 }
 
-/** Reads a payment request link (`?to=0x…&amount=10`) once, on first load. */
+/** Reads a payment request or merchant checkout link once, on first load. */
 function readPaymentRequest(): (Prefill & { to: string }) | undefined {
-  const params = new URLSearchParams(window.location.search)
-  const to = params.get('to')
-  if (!to || !isAddress(to)) return undefined
-  const amount = params.get('amount')
-  return { to, amount: amount && /^\d*\.?\d{0,6}$/.test(amount) && Number(amount) > 0 ? amount : undefined, source: 'link' }
+  const parsed = readCheckoutParams(window.location.search)
+  if (!parsed) return undefined
+  if (parsed.inv && parsed.amount) {
+    return { to: parsed.to, amount: parsed.amount, source: 'checkout', checkout: { memo: parsed.memo, biz: parsed.biz, inv: parsed.inv, exp: parsed.exp } }
+  }
+  return { to: parsed.to, amount: parsed.amount, source: 'link' }
 }
 
 function clearRequestFromUrl() {
@@ -47,6 +52,7 @@ export default function App() {
   const [request, setRequest] = useState<Prefill | undefined>(readPaymentRequest)
   const [receiveAmount, setReceiveAmount] = useState<string>()
   const schedules = useSchedules()
+  const merchant = useMerchant()
   const notified = useRef(new Set<string>())
 
   // Remind (once per due date) while the app is open. Nothing is ever sent automatically.
@@ -141,14 +147,18 @@ export default function App() {
                   <div className="grid grid-cols-2 gap-3">
                     <RecurringEntry store={schedules} onOpen={() => go('recurring')} />
                     <AssistantEntry onOpen={() => go('assistant')} />
+                    <div className="col-span-2">
+                      <MerchantEntry store={merchant} now={schedules.now} onOpen={() => go('merchant')} />
+                    </div>
                   </div>
                   <NetworkStatus />
                 </div>
                 <ActivityList address={address} limit={5} onViewAll={() => go('activity')} />
               </div>
             )}
-            {view === 'send' && <SendView key={`${request?.to ?? 'manual'}:${request?.amount ?? ''}`} initialTo={request?.to} initialAmount={request?.amount} source={request?.source} onConfirmed={handleConfirmed} onBack={() => go('dashboard')} />}
+            {view === 'send' && <SendView key={`${request?.to ?? 'manual'}:${request?.amount ?? ''}`} initialTo={request?.to} initialAmount={request?.amount} source={request?.source} locked={request?.source === 'checkout'} checkout={request?.checkout} onConfirmed={handleConfirmed} onBack={() => go('dashboard')} />}
             {view === 'receive' && <ReceiveView key={receiveAmount ?? 'none'} initialAmount={receiveAmount} onBack={() => go('dashboard')} />}
+            {view === 'merchant' && <MerchantView store={merchant} onBack={() => go('dashboard')} />}
             {view === 'recurring' && <RecurringView store={schedules} onPay={openSchedulePayment} onBack={() => go('dashboard')} />}
             {view === 'assistant' && (
               <AssistantView onBack={() => go('dashboard')} onSend={openSend} onRequest={openReceive} onActivity={() => go('activity')} />

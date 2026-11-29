@@ -41,3 +41,10 @@ Send & Receive USDC wallet on Arc Testnet only (chain 5042002). Direct ERC-20 tr
 bun install
 bun run dev
 ```
+
+## Merchant payments
+
+- No backend or contract. Invoices (`src/lib/invoices.ts`, `src/hooks/useMerchant.ts`) live in localStorage per wallet.
+- Each invoice amount carries a unique reference code (1 to 999 micro-USDC). A payment counts only when a confirmed incoming USDC transfer of the exact amount is found after the invoice was created (`matchInvoices`).
+- Checkout links: `?to=&amount=&inv=&memo=&biz=&exp=`. Links with `inv` open Send in locked mode (recipient and amount read-only).
+- Limits: detection runs while the merchant view is open; no webhooks. A contract-based gateway (invoice ID in an event) would be the upgrade path.

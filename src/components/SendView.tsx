@@ -19,12 +19,17 @@ export function SendView({
   initialTo,
   initialAmount,
   source = 'link',
+  locked = false,
+  checkout,
   onConfirmed,
   onBack,
 }: {
   initialTo?: string
   initialAmount?: string
-  source?: 'link' | 'assistant' | 'schedule'
+  source?: 'link' | 'assistant' | 'schedule' | 'checkout'
+  /** Checkout links fix the recipient and amount so the merchant can match the payment. */
+  locked?: boolean
+  checkout?: { memo?: string; biz?: string; inv?: string; exp?: number }
   onConfirmed?: (payment: { hash: string; to: `0x${string}`; amount: string }) => void
   onBack: () => void
 }) {
@@ -38,6 +43,8 @@ export function SendView({
   const [to, setTo] = useState(initialTo ?? '')
   const [amount, setAmount] = useState(initialAmount ?? '')
   const [step, setStep] = useState<Step>('form')
+  const [openedAt] = useState(() => Date.now())
+  const linkExpired = Boolean(checkout?.exp && checkout.exp <= openedAt)
 
   const { writeContract, data: hash, isPending, error: writeError, reset: resetWrite } = useWriteContract()
   const receipt = useWaitForTransactionReceipt({ hash, chainId: ARC_CHAIN_ID })
@@ -89,6 +96,7 @@ export function SendView({
   if (!amountError && totalCheck && !totalCheck.covered) amountError = 'Not enough USDC to cover the amount plus the network fee.'
 
   const blocker =
+    linkExpired ? 'This payment link has expired. Ask the merchant for a new one.' :
     token.status === 'failed' ? token.reason
     : rpc.status === 'mismatch' ? 'The configured RPC is not serving Arc Testnet. Transfers are disabled.'
     : null
@@ -122,6 +130,7 @@ export function SendView({
 
   const submit = () => {
     if (!ready || !recipient || amountRaw === undefined || isWrongNetwork) return
+    if (checkout?.exp && checkout.exp <= Date.now()) return
     reported.current = false
     resetWrite()
     setStep('status')
@@ -146,7 +155,7 @@ export function SendView({
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <PageTitle title="Send USDC" subtitle="Arc Testnet · direct ERC-20 transfer" onBack={step === 'review' ? () => setStep('form') : onBack} />
+      <PageTitle title={locked ? 'Checkout' : 'Send USDC'} subtitle={locked ? 'Arc Testnet · pay with USDC' : 'Arc Testnet · direct ERC-20 transfer'} onBack={step === 'review' ? () => setStep('form') : onBack} />
 
       {isWrongNetwork && step !== 'status' && (
         <div className="mb-4">
@@ -208,7 +217,18 @@ export function SendView({
           </div>
         ) : (
           <form onSubmit={(event) => { event.preventDefault(); if (ready) setStep('review') }} noValidate>
-            {(initialTo || initialAmount) && (
+            {locked && (
+              <div className="inner mb-4 p-4">
+                <div className="label">{checkout?.biz ? `Pay ${checkout.biz}` : 'Merchant payment'}</div>
+                {checkout?.memo && <p className="display mt-1 text-lg font-semibold text-balance">{checkout.memo}</p>}
+                <p className="mt-1 text-xs text-pretty" style={{ color: 'var(--subtle)' }}>
+                  {checkout?.inv ? `Invoice #${checkout.inv} · ` : ''}
+                  {checkout?.exp ? `Expires ${new Date(checkout.exp).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })} · ` : ''}
+                  The amount includes a small reference code and cannot be changed. Check the recipient address below before you pay.
+                </p>
+              </div>
+            )}
+            {!locked && (initialTo || initialAmount) && (
               <div className="mb-4">
                 <Notice tone="info">{source === 'assistant' ? 'Prepared by the payment assistant. Check every detail before you continue.' : source === 'schedule' ? 'Recurring payment due. Check the details, then confirm in your wallet.' : 'Payment request opened from a link. Check the details before you continue.'}</Notice>
               </div>
@@ -219,6 +239,7 @@ export function SendView({
                 id="recipient"
                 className="field mono text-sm"
                 value={to}
+                readOnly={locked}
                 onChange={(event) => setTo(event.target.value)}
                 placeholder="0x…"
                 autoComplete="off"
@@ -232,9 +253,11 @@ export function SendView({
 
             <div className="mt-5 flex items-center justify-between">
               <label className="label" htmlFor="amount">Amount</label>
-              <button type="button" className="text-xs font-semibold disabled:opacity-40" style={{ color: 'var(--accent)' }} onClick={setMax} disabled={!balance}>
-                Max
-              </button>
+              {!locked && (
+                <button type="button" className="text-xs font-semibold disabled:opacity-40" style={{ color: 'var(--accent)' }} onClick={setMax} disabled={!balance}>
+                  Max
+                </button>
+              )}
             </div>
             <div className="inner mt-2 p-4" style={amountError ? { borderColor: 'var(--danger)' } : undefined}>
               <div className="flex items-center gap-3">
@@ -243,6 +266,7 @@ export function SendView({
                   className="field display text-4xl font-bold tabular-nums"
                   inputMode="decimal"
                   value={amount}
+                  readOnly={locked}
                   onChange={(event) => {
                     const value = event.target.value.replace(',', '.')
                     if (/^\d*\.?\d{0,6}$/.test(value)) setAmount(value)
@@ -286,7 +310,7 @@ export function SendView({
               </button>
             ) : (
               <button type="submit" className="btn btn-primary mt-6 w-full" disabled={!ready}>
-                {token.status === 'checking' ? 'Verifying USDC contract…' : 'Review payment'} <ArrowRight className="size-4" />
+                {token.status === 'checking' ? 'Verifying USDC contract…' : locked ? 'Review and pay' : 'Review payment'} <ArrowRight className="size-4" />
               </button>
             )}
           </form>

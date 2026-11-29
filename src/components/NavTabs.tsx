@@ -1,14 +1,15 @@
-import { ArrowDownLeft, ArrowUpRight, CalendarClock, History, Home, Sparkles, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, CalendarClock, History, Home, Sparkles, Store, type LucideIcon } from 'lucide-react'
 
-export type NavView = 'dashboard' | 'activity' | 'send' | 'receive' | 'recurring' | 'assistant'
+export type NavView = 'dashboard' | 'activity' | 'send' | 'receive' | 'recurring' | 'assistant' | 'merchant'
 
-const ITEMS: { id: NavView; label: string; icon: LucideIcon }[] = [
+const ITEMS: { id: NavView; label: string; icon: LucideIcon; desktopOnly?: boolean }[] = [
   { id: 'dashboard', label: 'Home', icon: Home },
   { id: 'activity', label: 'Activity', icon: History },
   { id: 'send', label: 'Send', icon: ArrowUpRight },
   { id: 'receive', label: 'Receive', icon: ArrowDownLeft },
   { id: 'recurring', label: 'Recurring', icon: CalendarClock },
   { id: 'assistant', label: 'Assistant', icon: Sparkles },
+  { id: 'merchant', label: 'Merchant', icon: Store, desktopOnly: true },
 ]
 
 interface Props {
@@ -45,7 +46,7 @@ export function BottomNav({ view, onNavigate }: Props) {
   return (
     <nav aria-label="Primary" className="bottom-nav md:hidden">
       <ul className="mx-auto flex max-w-md items-stretch justify-between px-2 py-1.5">
-        {ITEMS.map(({ id, label, icon: Icon }) => {
+        {ITEMS.filter((item) => !item.desktopOnly).map(({ id, label, icon: Icon }) => {
           const active = view === id
           return (
             <li key={id} className="flex-1">
