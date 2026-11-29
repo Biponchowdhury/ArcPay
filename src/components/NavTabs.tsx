@@ -1,13 +1,14 @@
-import { ArrowDownLeft, ArrowDownUp, ArrowUpRight, CalendarClock, GitFork, History, Home, Sparkles, Store, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowDownUp, ArrowUpRight, BarChart3, CalendarClock, GitFork, History, Home, Sparkles, Store, type LucideIcon } from 'lucide-react'
 
-export type NavView = 'dashboard' | 'activity' | 'send' | 'receive' | 'recurring' | 'assistant' | 'merchant' | 'split' | 'swap'
+export type NavView = 'dashboard' | 'activity' | 'send' | 'receive' | 'recurring' | 'assistant' | 'merchant' | 'split' | 'swap' | 'insights'
 
 const ITEMS: { id: NavView; label: string; icon: LucideIcon; desktopOnly?: boolean }[] = [
   { id: 'dashboard', label: 'Home', icon: Home },
   { id: 'activity', label: 'Activity', icon: History },
   { id: 'send', label: 'Send', icon: ArrowUpRight },
   { id: 'receive', label: 'Receive', icon: ArrowDownLeft },
-  { id: 'recurring', label: 'Recurring', icon: CalendarClock },
+  { id: 'insights', label: 'Insights', icon: BarChart3 },
+  { id: 'recurring', label: 'Recurring', icon: CalendarClock, desktopOnly: true },
   { id: 'assistant', label: 'Assistant', icon: Sparkles },
   { id: 'merchant', label: 'Merchant', icon: Store, desktopOnly: true },
   { id: 'split', label: 'Splitter', icon: GitFork, desktopOnly: true },
