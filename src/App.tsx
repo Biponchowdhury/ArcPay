@@ -14,6 +14,7 @@ import { ReceiveView } from '@/components/ReceiveView'
 import { AssistantEntry, AssistantView } from '@/components/AssistantView'
 import { RecurringEntry, RecurringView } from '@/components/RecurringView'
 import { MerchantEntry, MerchantView } from '@/components/merchant/MerchantView'
+import { SplitEntry, SplitView } from '@/components/split/SplitView'
 import { PageTitle, Notice } from '@/components/ui'
 import { useArcNetwork } from '@/hooks/useArcNetwork'
 import { useSchedules } from '@/hooks/useSchedules'
@@ -21,7 +22,7 @@ import { useMerchant } from '@/hooks/useMerchant'
 import { readCheckoutParams } from '@/lib/invoices'
 import type { Schedule } from '@/lib/schedules'
 
-type View = 'dashboard' | 'send' | 'receive' | 'activity' | 'assistant' | 'recurring' | 'merchant'
+type View = 'dashboard' | 'send' | 'receive' | 'activity' | 'assistant' | 'recurring' | 'merchant' | 'split'
 
 interface Prefill {
   to?: string
@@ -147,9 +148,8 @@ export default function App() {
                   <div className="grid grid-cols-2 gap-3">
                     <RecurringEntry store={schedules} onOpen={() => go('recurring')} />
                     <AssistantEntry onOpen={() => go('assistant')} />
-                    <div className="col-span-2">
-                      <MerchantEntry store={merchant} now={schedules.now} onOpen={() => go('merchant')} />
-                    </div>
+                    <MerchantEntry store={merchant} now={schedules.now} onOpen={() => go('merchant')} />
+                    <SplitEntry onOpen={() => go('split')} />
                   </div>
                   <NetworkStatus />
                 </div>
@@ -158,6 +158,7 @@ export default function App() {
             )}
             {view === 'send' && <SendView key={`${request?.to ?? 'manual'}:${request?.amount ?? ''}`} initialTo={request?.to} initialAmount={request?.amount} source={request?.source} locked={request?.source === 'checkout'} checkout={request?.checkout} onConfirmed={handleConfirmed} onBack={() => go('dashboard')} />}
             {view === 'receive' && <ReceiveView key={receiveAmount ?? 'none'} initialAmount={receiveAmount} onBack={() => go('dashboard')} />}
+            {view === 'split' && <SplitView onBack={() => go('dashboard')} />}
             {view === 'merchant' && <MerchantView store={merchant} onBack={() => go('dashboard')} />}
             {view === 'recurring' && <RecurringView store={schedules} onPay={openSchedulePayment} onBack={() => go('dashboard')} />}
             {view === 'assistant' && (

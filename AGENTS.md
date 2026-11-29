@@ -48,3 +48,8 @@ bun run dev
 - Each invoice amount carries a unique reference code (1 to 999 micro-USDC). A payment counts only when a confirmed incoming USDC transfer of the exact amount is found after the invoice was created (`matchInvoices`).
 - Checkout links: `?to=&amount=&inv=&memo=&biz=&exp=`. Links with `inv` open Send in locked mode (recipient and amount read-only).
 - Limits: detection runs while the merchant view is open; no webhooks. A contract-based gateway (invoice ID in an event) would be the upgrade path.
+
+## Payment splitter
+
+- `src/lib/split.ts` (maths, rounding leftovers go to the first or largest row so parts equal the total exactly) and `src/components/split/*`.
+- No contract: sequential ERC-20 transfers, one wallet confirmation each, not atomic. A transfer that succeeded is never resent; unconfirmed ones must be re-checked, not resent. Leaving the screen stops the run.

@@ -13,6 +13,7 @@ Built with [Arc Studio](https://studio.arc.io)
 - Transaction history (sent, received, failed) with explorer links
 - Recurring payments: save schedules (daily, weekly, every 2 weeks, monthly). ArcPay reminds you when one is due while the app is open, and you review and confirm each payment in your wallet. Schedules are stored in your browser only and nothing is sent automatically.
 - Merchant payments: create invoices with a checkout link, QR code and copy-paste pay button. An invoice is marked paid once the exact USDC amount arrives in your wallet. Export invoices to CSV. Invoices are stored in your browser only.
+- Payment splitter: split a total equally, by percentage, or with fixed amounts between 2 to 10 recipients. Each recipient is a separate transfer that you confirm in your wallet, with live progress and a safe resume if one fails.
 - Payment assistant: type plain-English commands such as "send 5 USDC to 0x…", "request 10 USDC", "my balance" or "last 5 transactions". It prepares payments but never sends them; you review and confirm in your wallet.
 
 Arc Testnet only. Arc Mainnet and other networks are not configured.
