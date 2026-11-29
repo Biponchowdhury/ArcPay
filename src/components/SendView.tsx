@@ -6,7 +6,7 @@ import { ArrowRight, Fuel, Loader2, ShieldAlert } from 'lucide-react'
 import { TokenUSDC } from '@web3icons/react'
 import { Amount, AmountError, gasTokenToUsdc, parseAmount, usdcToGasToken } from '@/onchain-money'
 import { ARC_CHAIN_ID, USDC_ADDRESS } from '@/lib/arc'
-import { displayUsdc, shortAddress } from '@/lib/format'
+import { displayUsdc, formatFee, shortAddress } from '@/lib/format'
 import { useArcNetwork, useRpcHealth } from '@/hooks/useArcNetwork'
 import { useGasEstimate } from '@/hooks/useGasEstimate'
 import { useTokenCheck, useUsdcBalance } from '@/hooks/useUsdc'
@@ -15,19 +15,15 @@ import { SendStatus } from './SendStatus'
 
 type Step = 'form' | 'review' | 'status'
 
-const trimFee = (amount: Amount) => {
-  const fixed = amount.toFixed(6)
-  const [whole, fraction = ''] = fixed.split('.')
-  return `${whole}.${fraction.replace(/0+$/, '').padEnd(4, '0')}`
-}
-
 export function SendView({
   initialTo,
   initialAmount,
+  source = 'link',
   onBack,
 }: {
   initialTo?: string
   initialAmount?: string
+  source?: 'link' | 'assistant'
   onBack: () => void
 }) {
   const { address } = useAccount()
@@ -182,8 +178,8 @@ export function SendView({
               <ReviewRow label="To"><span className="mono break-all text-xs">{recipient}</span></ReviewRow>
               <ReviewRow label="From"><span className="mono text-xs">{address ? shortAddress(address, 8, 6) : ''}</span></ReviewRow>
               <ReviewRow label="Network">Arc Testnet</ReviewRow>
-              <ReviewRow label="Estimated network fee"><span className="tabular-nums">{fee ? `${trimFee(fee)} USDC` : '…'}</span></ReviewRow>
-              <ReviewRow label="Estimated total"><span className="font-semibold tabular-nums">{totalCheck ? `${trimFee(totalCheck.total)} USDC` : '…'}</span></ReviewRow>
+              <ReviewRow label="Estimated network fee"><span className="tabular-nums">{fee ? `${formatFee(fee)} USDC` : '…'}</span></ReviewRow>
+              <ReviewRow label="Estimated total"><span className="font-semibold tabular-nums">{totalCheck ? `${formatFee(totalCheck.total)} USDC` : '…'}</span></ReviewRow>
             </div>
             <p className="mt-3 text-xs text-pretty" style={{ color: 'var(--subtle)' }}>
               Transfers on a blockchain cannot be reversed. Check the address carefully. Your wallet will ask you to confirm.
@@ -199,9 +195,9 @@ export function SendView({
           </div>
         ) : (
           <form onSubmit={(event) => { event.preventDefault(); if (ready) setStep('review') }} noValidate>
-            {initialTo && (
+            {(initialTo || initialAmount) && (
               <div className="mb-4">
-                <Notice tone="info">Payment request opened from a link. Check the details before you continue.</Notice>
+                <Notice tone="info">{source === 'assistant' ? 'Prepared by the payment assistant. Check every detail before you continue.' : 'Payment request opened from a link. Check the details before you continue.'}</Notice>
               </div>
             )}
             <label className="label" htmlFor="recipient">Recipient address</label>
@@ -258,7 +254,7 @@ export function SendView({
             <div className="mt-4 flex items-center justify-between rounded-2xl px-1 text-sm">
               <span className="flex items-center gap-1.5" style={{ color: 'var(--subtle)' }}><Fuel className="size-4" /> Estimated network fee</span>
               {fee ? (
-                <span className="tabular-nums">{trimFee(fee)} USDC</span>
+                <span className="tabular-nums">{formatFee(fee)} USDC</span>
               ) : estimate.isFetching ? (
                 <Loader2 className="size-4 animate-spin" style={{ color: 'var(--subtle)' }} />
               ) : estimate.isError ? (

@@ -1,4 +1,4 @@
-import { formatUsdc } from '@/onchain-money'
+import { formatUsdc, type Amount } from '@/onchain-money'
 
 export const shortAddress = (value: string, head = 6, tail = 4) =>
   value.length > head + tail + 2 ? `${value.slice(0, head)}…${value.slice(-tail)}` : value
@@ -26,3 +26,9 @@ export function relativeTime(timestampMs: number, now = Date.now()): string {
 
 export const fullDate = (timestampMs: number) =>
   new Date(timestampMs).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'medium' })
+
+/** Formats a fee Amount (any decimals): up to 6 decimals, trailing zeros trimmed, at least 4 shown. */
+export function formatFee(amount: Amount): string {
+  const [whole, fraction = ''] = amount.toFixed(6).split('.')
+  return `${whole}.${fraction.replace(/0+$/, '').padEnd(4, '0')}`
+}

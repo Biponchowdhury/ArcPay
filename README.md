@@ -11,6 +11,7 @@ Built with [Arc Studio](https://studio.arc.io)
 - Send USDC with address and amount checks, a fee estimate, a review step, and pending, success and failure states
 - Receive USDC with a QR code, optional amount and a shareable payment request link
 - Transaction history (sent, received, failed) with explorer links
+- Payment assistant: type plain-English commands such as "send 5 USDC to 0x…", "request 10 USDC", "my balance" or "last 5 transactions". It prepares payments but never sends them; you review and confirm in your wallet.
 
 Arc Testnet only. Arc Mainnet and other networks are not configured.
 

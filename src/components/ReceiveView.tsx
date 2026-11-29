@@ -10,9 +10,9 @@ import { CopyButton, Notice, PageTitle } from './ui'
 
 type QrMode = 'address' | 'link'
 
-export function ReceiveView({ onBack }: { onBack: () => void }) {
+export function ReceiveView({ initialAmount, onBack }: { initialAmount?: string; onBack: () => void }) {
   const { address } = useAccount()
-  const [amount, setAmount] = useState('')
+  const [amount, setAmount] = useState(initialAmount ?? '')
   const [mode, setMode] = useState<QrMode>('address')
   const [base, setBase] = useState<string>()
 

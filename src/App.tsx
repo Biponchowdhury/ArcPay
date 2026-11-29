@@ -9,18 +9,25 @@ import { NetworkStatus } from '@/components/NetworkStatus'
 import { ActivityList } from '@/components/ActivityList'
 import { SendView } from '@/components/SendView'
 import { ReceiveView } from '@/components/ReceiveView'
+import { AssistantEntry, AssistantView } from '@/components/AssistantView'
 import { PageTitle, Notice } from '@/components/ui'
 import { useArcNetwork } from '@/hooks/useArcNetwork'
 
-type View = 'dashboard' | 'send' | 'receive' | 'activity'
+type View = 'dashboard' | 'send' | 'receive' | 'activity' | 'assistant'
+
+interface Prefill {
+  to?: string
+  amount?: string
+  source: 'link' | 'assistant'
+}
 
 /** Reads a payment request link (`?to=0x…&amount=10`) once, on first load. */
-function readPaymentRequest(): { to: string; amount?: string } | undefined {
+function readPaymentRequest(): (Prefill & { to: string }) | undefined {
   const params = new URLSearchParams(window.location.search)
   const to = params.get('to')
   if (!to || !isAddress(to)) return undefined
   const amount = params.get('amount')
-  return { to, amount: amount && /^\d*\.?\d{0,6}$/.test(amount) && Number(amount) > 0 ? amount : undefined }
+  return { to, amount: amount && /^\d*\.?\d{0,6}$/.test(amount) && Number(amount) > 0 ? amount : undefined, source: 'link' }
 }
 
 function clearRequestFromUrl() {
@@ -30,7 +37,8 @@ function clearRequestFromUrl() {
 export default function App() {
   const { address, isConnected, isReconnecting } = useAccount()
   const { isWrongNetwork, switchToArc, isSwitching, switchError } = useArcNetwork()
-  const [request, setRequest] = useState(readPaymentRequest)
+  const [request, setRequest] = useState<Prefill | undefined>(readPaymentRequest)
+  const [receiveAmount, setReceiveAmount] = useState<string>()
   const [view, setView] = useState<View>(() => (readPaymentRequest() ? 'send' : 'dashboard'))
 
   const go = useCallback((next: View) => {
@@ -38,9 +46,22 @@ export default function App() {
       setRequest(undefined)
       clearRequestFromUrl()
     }
+    if (next !== 'receive') setReceiveAmount(undefined)
     setView(next)
     window.scrollTo({ top: 0 })
   }, [])
+
+  const openSend = (to?: string, amount?: string) => {
+    setRequest({ to, amount, source: 'assistant' })
+    setView('send')
+    window.scrollTo({ top: 0 })
+  }
+
+  const openReceive = (amount?: string) => {
+    setReceiveAmount(amount)
+    setView('receive')
+    window.scrollTo({ top: 0 })
+  }
 
   const connected = isConnected && address
 
@@ -52,7 +73,7 @@ export default function App() {
         {isReconnecting && !connected ? (
           <p className="py-24 text-center text-sm" style={{ color: 'var(--subtle)' }}>Reconnecting your wallet…</p>
         ) : !connected ? (
-          <ConnectScreen request={request} />
+          <ConnectScreen request={request?.to ? { to: request.to, amount: request.amount } : undefined} />
         ) : (
           <>
             {isWrongNetwork && view !== 'send' && (
@@ -76,13 +97,17 @@ export default function App() {
               <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
                 <div className="space-y-5">
                   <BalanceCard onSend={() => go('send')} onReceive={() => go('receive')} />
+                  <AssistantEntry onOpen={() => go('assistant')} />
                   <NetworkStatus />
                 </div>
                 <ActivityList address={address} limit={5} onViewAll={() => go('activity')} />
               </div>
             )}
-            {view === 'send' && <SendView key={request?.to ?? 'manual'} initialTo={request?.to} initialAmount={request?.amount} onBack={() => go('dashboard')} />}
-            {view === 'receive' && <ReceiveView onBack={() => go('dashboard')} />}
+            {view === 'send' && <SendView key={`${request?.to ?? 'manual'}:${request?.amount ?? ''}`} initialTo={request?.to} initialAmount={request?.amount} source={request?.source} onBack={() => go('dashboard')} />}
+            {view === 'receive' && <ReceiveView key={receiveAmount ?? 'none'} initialAmount={receiveAmount} onBack={() => go('dashboard')} />}
+            {view === 'assistant' && (
+              <AssistantView onBack={() => go('dashboard')} onSend={openSend} onRequest={openReceive} onActivity={() => go('activity')} />
+            )}
             {view === 'activity' && (
               <div className="mx-auto w-full max-w-2xl">
                 <PageTitle title="Transactions" subtitle="USDC transfers on Arc Testnet" onBack={() => go('dashboard')} />
