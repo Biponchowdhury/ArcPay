@@ -1,0 +1,97 @@
+import { useCallback, useState } from 'react'
+import { useAccount } from 'wagmi'
+import { isAddress } from 'viem'
+import { ShieldAlert } from 'lucide-react'
+import { Header } from '@/components/Header'
+import { ConnectScreen } from '@/components/ConnectScreen'
+import { BalanceCard } from '@/components/BalanceCard'
+import { NetworkStatus } from '@/components/NetworkStatus'
+import { ActivityList } from '@/components/ActivityList'
+import { SendView } from '@/components/SendView'
+import { ReceiveView } from '@/components/ReceiveView'
+import { PageTitle, Notice } from '@/components/ui'
+import { useArcNetwork } from '@/hooks/useArcNetwork'
+
+type View = 'dashboard' | 'send' | 'receive' | 'activity'
+
+/** Reads a payment request link (`?to=0x…&amount=10`) once, on first load. */
+function readPaymentRequest(): { to: string; amount?: string } | undefined {
+  const params = new URLSearchParams(window.location.search)
+  const to = params.get('to')
+  if (!to || !isAddress(to)) return undefined
+  const amount = params.get('amount')
+  return { to, amount: amount && /^\d*\.?\d{0,6}$/.test(amount) && Number(amount) > 0 ? amount : undefined }
+}
+
+function clearRequestFromUrl() {
+  if (window.location.search) window.history.replaceState(null, '', window.location.pathname)
+}
+
+export default function App() {
+  const { address, isConnected, isReconnecting } = useAccount()
+  const { isWrongNetwork, switchToArc, isSwitching, switchError } = useArcNetwork()
+  const [request, setRequest] = useState(readPaymentRequest)
+  const [view, setView] = useState<View>(() => (readPaymentRequest() ? 'send' : 'dashboard'))
+
+  const go = useCallback((next: View) => {
+    if (next !== 'send') {
+      setRequest(undefined)
+      clearRequestFromUrl()
+    }
+    setView(next)
+    window.scrollTo({ top: 0 })
+  }, [])
+
+  const connected = isConnected && address
+
+  return (
+    <div className="min-h-dvh pb-24">
+      <Header onHome={() => go('dashboard')} />
+
+      <main className="mx-auto w-full max-w-5xl px-4">
+        {isReconnecting && !connected ? (
+          <p className="py-24 text-center text-sm" style={{ color: 'var(--subtle)' }}>Reconnecting your wallet…</p>
+        ) : !connected ? (
+          <ConnectScreen request={request} />
+        ) : (
+          <>
+            {isWrongNetwork && view !== 'send' && (
+              <div className="mb-4">
+                <Notice
+                  tone="warning"
+                  icon={<ShieldAlert className="size-5" />}
+                  action={
+                    <button type="button" className="btn btn-primary !min-h-9 !px-3" onClick={switchToArc} disabled={isSwitching}>
+                      {isSwitching ? 'Switching…' : 'Switch to Arc Testnet'}
+                    </button>
+                  }
+                >
+                  Your wallet is on a different network. ArcPay only works on Arc Testnet (chain ID 5042002).
+                  {switchError && ' The switch was not completed. Try again or change the network in your wallet.'}
+                </Notice>
+              </div>
+            )}
+
+            {view === 'dashboard' && (
+              <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+                <div className="space-y-5">
+                  <BalanceCard onSend={() => go('send')} onReceive={() => go('receive')} />
+                  <NetworkStatus />
+                </div>
+                <ActivityList address={address} limit={5} onViewAll={() => go('activity')} />
+              </div>
+            )}
+            {view === 'send' && <SendView key={request?.to ?? 'manual'} initialTo={request?.to} initialAmount={request?.amount} onBack={() => go('dashboard')} />}
+            {view === 'receive' && <ReceiveView onBack={() => go('dashboard')} />}
+            {view === 'activity' && (
+              <div className="mx-auto w-full max-w-2xl">
+                <PageTitle title="Transactions" subtitle="USDC transfers on Arc Testnet" onBack={() => go('dashboard')} />
+                <ActivityList address={address} />
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,43 @@
+# ArcPay Testnet
+
+A lightweight wallet for sending and receiving USDC on Arc Testnet. Connect a wallet, see your balance, send payments, share QR payment requests, and review real transaction history.
+
+Built with [Arc Studio](https://studio.arc.io)
+
+## Features
+
+- Connect MetaMask or any compatible EVM wallet, with an automatic prompt to switch to Arc Testnet
+- USDC balance, network status and recent transactions on one dashboard
+- Send USDC with address and amount checks, a fee estimate, a review step, and pending, success and failure states
+- Receive USDC with a QR code, optional amount and a shareable payment request link
+- Transaction history (sent, received, failed) with explorer links
+
+Arc Testnet only. Arc Mainnet and other networks are not configured.
+
+## Tech stack
+
+React, TypeScript, Tailwind CSS, wagmi, viem, ConnectKit, Vite
+
+## Development
+
+Prerequisites: [Bun](https://bun.sh)
+
+```bash
+bun install
+bun run dev
+```
+
+Other commands: `bun run check` (lint and typecheck).
+
+### Environment variables
+
+All optional. Defaults point at the official Arc Testnet RPC, explorer and USDC contract. Only public values belong in `VITE_` variables.
+
+- `VITE_ARC_RPC_URL`: Arc Testnet JSON-RPC endpoint (https)
+- `VITE_ARC_EXPLORER_URL`: block explorer base URL
+- `VITE_ARC_EXPLORER_API_URL`: explorer API used for transaction history
+- `VITE_ARC_USDC_ADDRESS`: USDC token address. Sending stays disabled unless it matches the official Arc Testnet USDC.
+
+## Testnet funds
+
+You need test USDC to send payments. Network fees are paid in USDC too. Get test USDC from the [Circle faucet](https://faucet.circle.com).
