@@ -3,6 +3,7 @@ import { useAccount, useDisconnect } from 'wagmi'
 import { LogOut, Wallet } from 'lucide-react'
 import { shortAddress } from '@/lib/format'
 import { CopyButton } from './ui'
+import { TopNav, type NavView } from './NavTabs'
 
 function Logo() {
   return (
@@ -21,15 +22,18 @@ function Logo() {
   )
 }
 
-export function Header({ onHome }: { onHome: () => void }) {
+export function Header({ view, onNavigate }: { view: string; onNavigate: (view: NavView) => void }) {
   const { address, isConnected } = useAccount()
   const { disconnect } = useDisconnect()
 
   return (
-    <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-4">
-      <button type="button" onClick={onHome} aria-label="ArcPay home" className="rounded-xl text-left">
+    <header className="app-header">
+    <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3">
+      <button type="button" onClick={() => onNavigate('dashboard')} aria-label="ArcPay home" className="rounded-xl text-left">
         <Logo />
       </button>
+
+      {isConnected && address && <TopNav view={view} onNavigate={onNavigate} />}
 
       {isConnected && address ? (
         <div className="flex items-center gap-1">
@@ -52,6 +56,7 @@ export function Header({ onHome }: { onHome: () => void }) {
           )}
         </ConnectKitButton.Custom>
       )}
+    </div>
     </header>
   )
 }

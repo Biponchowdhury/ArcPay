@@ -282,15 +282,14 @@ export function AssistantView({
 
 export function AssistantEntry({ onOpen }: { onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className="card flex w-full items-center gap-4 p-5 text-left transition-colors hover:bg-white/10">
-      <div className="flex size-11 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--surface-strong)', color: 'var(--accent)' }}>
+    <button type="button" onClick={onOpen} className="card tile">
+      <div className="flex size-10 items-center justify-center rounded-xl" style={{ background: 'var(--surface-strong)', color: 'var(--accent)' }}>
         <Sparkles className="size-5" />
       </div>
-      <div className="min-w-0 flex-1">
-        <div className="display text-base font-semibold">Payment assistant</div>
-        <p className="text-sm text-pretty" style={{ color: 'var(--subtle)' }}>Try "send 5 USDC to 0x…" or "show my last 5 transactions".</p>
+      <div>
+        <div className="display text-base font-semibold">Assistant</div>
+        <p className="mt-0.5 text-xs text-pretty" style={{ color: 'var(--subtle)' }}>Ask in plain English, like "send 5 USDC to 0x…".</p>
       </div>
-      <ChevronRight className="size-5 shrink-0" style={{ color: 'var(--subtle)' }} />
     </button>
   )
 }

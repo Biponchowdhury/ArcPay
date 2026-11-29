@@ -3,7 +3,9 @@ import { useAccount } from 'wagmi'
 import { isAddress } from 'viem'
 import { ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Header } from '@/components/Header'
+import { BottomNav, type NavView } from '@/components/NavTabs'
 import { ConnectScreen } from '@/components/ConnectScreen'
 import { BalanceCard } from '@/components/BalanceCard'
 import { NetworkStatus } from '@/components/NetworkStatus'
@@ -96,12 +98,13 @@ export default function App() {
   )
 
   const connected = isConnected && address
+  const reduceMotion = useReducedMotion()
 
   return (
-    <div className="min-h-dvh pb-24">
-      <Header onHome={() => go('dashboard')} />
+    <div className="min-h-dvh pb-28 md:pb-16">
+      <Header view={view} onNavigate={(next: NavView) => go(next)} />
 
-      <main className="mx-auto w-full max-w-5xl px-4">
+      <main className="mx-auto w-full max-w-5xl px-4 pt-5 md:pt-8">
         {isReconnecting && !connected ? (
           <p className="py-24 text-center text-sm" style={{ color: 'var(--subtle)' }}>Reconnecting your wallet…</p>
         ) : !connected ? (
@@ -125,12 +128,20 @@ export default function App() {
               </div>
             )}
 
+            <motion.div
+              key={view}
+              initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+            >
             {view === 'dashboard' && (
               <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
                 <div className="space-y-5">
                   <BalanceCard onSend={() => go('send')} onReceive={() => go('receive')} />
-                  <RecurringEntry store={schedules} onOpen={() => go('recurring')} />
-                  <AssistantEntry onOpen={() => go('assistant')} />
+                  <div className="grid grid-cols-2 gap-3">
+                    <RecurringEntry store={schedules} onOpen={() => go('recurring')} />
+                    <AssistantEntry onOpen={() => go('assistant')} />
+                  </div>
                   <NetworkStatus />
                 </div>
                 <ActivityList address={address} limit={5} onViewAll={() => go('activity')} />
@@ -148,9 +159,12 @@ export default function App() {
                 <ActivityList address={address} />
               </div>
             )}
+            </motion.div>
           </>
         )}
       </main>
+
+      {connected && <BottomNav view={view} onNavigate={(next: NavView) => go(next)} />}
     </div>
   )
 }

@@ -234,17 +234,23 @@ export function RecurringEntry({ store, onOpen }: { store: ScheduleStore; onOpen
   const active = store.items.filter((s) => !s.paused).length
   const dueCount = store.due.length
   return (
-    <button type="button" onClick={onOpen} className="card flex w-full items-center gap-4 p-5 text-left transition-colors hover:bg-white/10">
-      <div className="flex size-11 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--surface-strong)', color: 'var(--accent)' }}>
-        <CalendarClock className="size-5" />
+    <button type="button" onClick={onOpen} className="card tile">
+      <div className="flex items-center justify-between">
+        <div className="flex size-10 items-center justify-center rounded-xl" style={{ background: 'var(--surface-strong)', color: 'var(--accent)' }}>
+          <CalendarClock className="size-5" />
+        </div>
+        {dueCount > 0 && (
+          <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'rgba(242,200,121,0.18)', color: 'var(--warning)' }}>
+            {dueCount} due
+          </span>
+        )}
       </div>
-      <div className="min-w-0 flex-1">
-        <div className="display text-base font-semibold">Recurring payments</div>
-        <p className="text-sm text-pretty" style={{ color: dueCount ? 'var(--warning)' : 'var(--subtle)' }}>
-          {dueCount ? `${dueCount} payment${dueCount === 1 ? '' : 's'} due now` : active ? `${active} active schedule${active === 1 ? '' : 's'}` : 'Schedule rent, subscriptions or regular transfers.'}
+      <div>
+        <div className="display text-base font-semibold">Recurring</div>
+        <p className="mt-0.5 text-xs text-pretty" style={{ color: dueCount ? 'var(--warning)' : 'var(--subtle)' }}>
+          {dueCount ? `${dueCount} payment${dueCount === 1 ? '' : 's'} ready to review` : active ? `${active} active schedule${active === 1 ? '' : 's'}` : 'Rent, subscriptions and regular transfers.'}
         </p>
       </div>
-      <ChevronRight className="size-5 shrink-0" style={{ color: 'var(--subtle)' }} />
     </button>
   )
 }
